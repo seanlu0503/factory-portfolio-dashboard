@@ -13,7 +13,8 @@ final result: passed
 - Local server: passed, `http://127.0.0.1:5173` returned HTTP 200.
 - Desktop visual QA: passed, captured `outputs/factory-dashboard-screenshot.png`.
 - Mobile visual QA: passed after fixing the headline wrapping and page overflow, captured `outputs/factory-dashboard-mobile.png`.
-- Core interactions implemented: line/status filters, order selection, order status advancement, demo reset, recalculated KPIs, workflow counts, detail panel updates.
+- Core interactions implemented: shift switching, line/status filters, order selection, order status advancement, demo reset, recalculated KPIs, workflow counts, detail panel updates.
+- Portfolio-depth additions implemented: daily production brief, risk alerts, delay reason analysis, shift-specific output target.
 
 ## Notes
 

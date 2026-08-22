@@ -13,6 +13,7 @@ const initialOrders = [
     machine: "CNC-03",
     owner: "林班長",
     due: "16:30",
+    delayReason: "",
   },
   {
     id: "MO-260709-002",
@@ -26,6 +27,7 @@ const initialOrders = [
     machine: "QC-02",
     owner: "黃品管",
     due: "15:20",
+    delayReason: "",
   },
   {
     id: "MO-260709-003",
@@ -39,6 +41,7 @@ const initialOrders = [
     machine: "MAT-01",
     owner: "陳生管",
     due: "18:00",
+    delayReason: "缺料待補",
   },
   {
     id: "MO-260709-004",
@@ -52,6 +55,7 @@ const initialOrders = [
     machine: "LASER-01",
     owner: "吳技術員",
     due: "14:45",
+    delayReason: "換線延遲",
   },
   {
     id: "MO-260709-005",
@@ -65,6 +69,7 @@ const initialOrders = [
     machine: "PKG-05",
     owner: "許組長",
     due: "13:10",
+    delayReason: "",
   },
   {
     id: "MO-260709-006",
@@ -78,8 +83,15 @@ const initialOrders = [
     machine: "PRESS-04",
     owner: "曾工程師",
     due: "17:20",
+    delayReason: "設備警報",
   },
 ];
+
+const shifts = {
+  早班: { target: 6000, outputRate: 1, note: "早班重點：追蹤 B 線換線與 C 線 PRESS-04 檢修。" },
+  中班: { target: 5400, outputRate: 0.82, note: "中班重點：承接早班延遲工單，確認備料與品檢人力。" },
+  晚班: { target: 4200, outputRate: 0.64, note: "晚班重點：降低換線等待，整理隔日交接與異常原因。" },
+};
 
 const stages = ["待生產", "備料", "加工", "品檢", "完成"];
 
@@ -105,6 +117,14 @@ const abnormalReasons = [
   { label: "來料短缺", value: 18 },
   { label: "設備警報", value: 13 },
   { label: "人員待命", value: 7 },
+];
+
+const delayReasonMeta = [
+  { label: "換線延遲", value: 32 },
+  { label: "設備警報", value: 26 },
+  { label: "缺料待補", value: 22 },
+  { label: "品檢等待", value: 12 },
+  { label: "人員調度", value: 8 },
 ];
 
 const aiSteps = [
@@ -156,6 +176,7 @@ export function App() {
   const [orders, setOrders] = useState(initialOrders);
   const [lineFilter, setLineFilter] = useState("全部產線");
   const [statusFilter, setStatusFilter] = useState("全部狀態");
+  const [shift, setShift] = useState("早班");
   const [selectedOrder, setSelectedOrder] = useState(initialOrders[0].id);
 
   const filteredOrders = useMemo(() => {
@@ -168,18 +189,55 @@ export function App() {
   }, [lineFilter, orders, statusFilter]);
 
   const selected = orders.find((order) => order.id === selectedOrder) ?? orders[0];
-  const totalQty = orders.reduce((sum, order) => sum + order.qty, 0);
+  const shiftMeta = shifts[shift];
+  const totalQty = Math.round(orders.reduce((sum, order) => sum + order.qty, 0) * shiftMeta.outputRate);
   const doneOrders = orders.filter((order) => order.status === "done").length;
   const delayedOrders = orders.filter((order) => order.status === "delayed").length;
   const abnormalOrders = orders.filter((order) => order.status === "abnormal").length;
+  const lowYieldOrders = orders.filter((order) => order.yieldRate < 97).length;
   const avgYield = (
     orders.reduce((sum, order) => sum + order.yieldRate, 0) / orders.length
   ).toFixed(1);
+  const targetRate = Math.round((totalQty / shiftMeta.target) * 100);
 
   const stageCounts = stages.map((stage) => {
     const count = orders.filter((order) => order.stage === stage).length;
     return { stage, count };
   });
+
+  const riskAlerts = [
+    delayedOrders > 0
+      ? {
+          title: "交期風險",
+          text: `${delayedOrders} 張工單延遲，優先確認換線與缺料原因。`,
+          tone: "amber",
+        }
+      : null,
+    abnormalOrders > 0
+      ? {
+          title: "設備風險",
+          text: `${abnormalOrders} 台機台異常，需確認維修派工與替代產能。`,
+          tone: "red",
+        }
+      : null,
+    lowYieldOrders > 0
+      ? {
+          title: "品質風險",
+          text: `${lowYieldOrders} 張工單良率低於 97%，建議品管回查首件與製程參數。`,
+          tone: "amber",
+        }
+      : null,
+  ].filter(Boolean);
+
+  const dailySummary = [
+    `${shift}目前產出 ${totalQty.toLocaleString()} 件，達成率約 ${targetRate}%。`,
+    delayedOrders > 0 || abnormalOrders > 0
+      ? `主要風險集中在延遲工單與異常機台，建議主管先追蹤 B 線換線、C 線 PRESS-04 狀態。`
+      : "目前未見重大延遲或設備異常，可維持正常排程。",
+    avgYield < 97
+      ? "平均良率低於標準值，需安排品管確認低良率工單。"
+      : "平均良率高於標準值，品質狀況穩定。",
+  ];
 
   function advanceOrder(orderId) {
     setOrders((current) =>
@@ -205,6 +263,7 @@ export function App() {
     setOrders(initialOrders);
     setLineFilter("全部產線");
     setStatusFilter("全部狀態");
+    setShift("早班");
     setSelectedOrder(initialOrders[0].id);
   }
 
@@ -264,6 +323,14 @@ export function App() {
             </div>
             <div className="filters">
               <label>
+                班別
+                <select value={shift} onChange={(event) => setShift(event.target.value)}>
+                  {Object.keys(shifts).map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
                 產線
                 <select value={lineFilter} onChange={(event) => setLineFilter(event.target.value)}>
                   <option>全部產線</option>
@@ -292,7 +359,7 @@ export function App() {
             <article>
               <span>今日生產數</span>
               <strong>{totalQty.toLocaleString()}</strong>
-              <small>目標 6,000 件</small>
+              <small>目標 {shiftMeta.target.toLocaleString()} 件</small>
             </article>
             <article>
               <span>完成工單</span>
@@ -315,6 +382,42 @@ export function App() {
               <small>標準值 97.0%</small>
             </article>
           </div>
+
+          <section className="summary-grid" aria-label="今日風險與生產日報">
+            <article className="panel shift-summary">
+              <div className="panel-heading">
+                <div>
+                  <p className="section-label">Daily Brief</p>
+                  <h3>{shift}生產日報摘要</h3>
+                </div>
+                <span>{targetRate}% 達成</span>
+              </div>
+              <p>{shiftMeta.note}</p>
+              <ul>
+                {dailySummary.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="panel risk-panel">
+              <div className="panel-heading">
+                <div>
+                  <p className="section-label">Risk Alerts</p>
+                  <h3>今日風險提醒</h3>
+                </div>
+                <span>{riskAlerts.length} 項</span>
+              </div>
+              <div className="risk-list">
+                {riskAlerts.map((alert) => (
+                  <div className={`risk-card ${alert.tone}`} key={alert.title}>
+                    <strong>{alert.title}</strong>
+                    <p>{alert.text}</p>
+                  </div>
+                ))}
+              </div>
+            </article>
+          </section>
 
           <div className="content-grid">
             <section className="panel workflow-panel" id="workflow">
@@ -411,6 +514,10 @@ export function App() {
                   <dt>交期</dt>
                   <dd>{selected.due}</dd>
                 </div>
+                <div>
+                  <dt>延遲 / 異常原因</dt>
+                  <dd>{selected.delayReason || "無"}</dd>
+                </div>
               </dl>
               <div className="yield-box">
                 <span>目前良率</span>
@@ -453,6 +560,16 @@ export function App() {
                 </div>
               </div>
               <BarChart data={abnormalReasons} />
+            </section>
+
+            <section className="panel">
+              <div className="panel-heading">
+                <div>
+                  <p className="section-label">Delay Reason</p>
+                  <h3>工單延遲原因</h3>
+                </div>
+              </div>
+              <BarChart data={delayReasonMeta} />
             </section>
 
             <section className="panel project-note">

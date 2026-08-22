@@ -318,6 +318,13 @@ button {
   gap: 14px;
 }
 
+.summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
 .panel {
   padding: 16px;
 }
@@ -543,9 +550,67 @@ button {
   width: 100%;
 }
 
+.shift-summary > p {
+  margin: 0 0 12px;
+  color: #52616f;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.shift-summary ul {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding-left: 18px;
+  color: #536574;
+  font-size: 14px;
+  line-height: 1.58;
+}
+
+.risk-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.risk-card {
+  border: 1px solid #dce6ec;
+  border-radius: 8px;
+  background: #f8fafb;
+  padding: 12px;
+}
+
+.risk-card strong,
+.risk-card p {
+  display: block;
+}
+
+.risk-card strong {
+  color: #24394c;
+  font-size: 14px;
+}
+
+.risk-card p {
+  margin: 6px 0 0;
+  color: #536574;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.risk-card.amber {
+  border-color: #f0d69d;
+  background: #fff8ea;
+}
+
+.risk-card.red {
+  border-color: #f0bab4;
+  background: #fff1ef;
+}
+
 .bottom-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   margin-top: 14px;
 }
@@ -636,7 +701,8 @@ button {
 @media (max-width: 1180px) {
   .dashboard-grid,
   .content-grid,
-  .bottom-grid {
+  .bottom-grid,
+  .summary-grid {
     grid-template-columns: 1fr;
   }
 
