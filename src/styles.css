@@ -249,6 +249,19 @@ button {
   gap: 10px;
 }
 
+.save-controls {
+  display: grid;
+  gap: 5px;
+  align-self: end;
+}
+
+.save-controls small {
+  color: #6b7c89;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+}
+
 .filters label {
   display: grid;
   gap: 5px;
@@ -826,8 +839,13 @@ button {
 
   .filters label,
   .filters select,
-  .filters button {
+  .filters button,
+  .save-controls {
     width: 100%;
+  }
+
+  .save-controls small {
+    text-align: left;
   }
 
   .nav-list,

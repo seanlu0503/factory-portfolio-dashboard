@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+const STORAGE_KEY = "factory-production-dashboard:v1";
 
 const initialOrders = [
   {
@@ -142,6 +144,18 @@ const nextStatus = {
   done: "done",
 };
 
+function loadOrders() {
+  if (typeof window === "undefined") return initialOrders;
+
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const parsed = stored ? JSON.parse(stored) : null;
+    return Array.isArray(parsed) && parsed.length ? parsed : initialOrders;
+  } catch {
+    return initialOrders;
+  }
+}
+
 const dispatchBaseUrl = "https://seanlu0503.github.io/factory-incident-dispatch-system/";
 
 function getIncidentContext(order) {
@@ -223,11 +237,15 @@ function StatusPill({ status }) {
 }
 
 export function App() {
-  const [orders, setOrders] = useState(initialOrders);
+  const [orders, setOrders] = useState(loadOrders);
   const [lineFilter, setLineFilter] = useState("全部產線");
   const [statusFilter, setStatusFilter] = useState("全部狀態");
   const [shift, setShift] = useState("早班");
   const [selectedOrder, setSelectedOrder] = useState(initialOrders[0].id);
+
+  useEffect(() => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+  }, [orders]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -295,6 +313,7 @@ export function App() {
     setStatusFilter("全部狀態");
     setShift("早班");
     setSelectedOrder(initialOrders[0].id);
+    window.localStorage.removeItem(STORAGE_KEY);
   }
 
   return (
@@ -382,7 +401,10 @@ export function App() {
                   ))}
                 </select>
               </label>
-              <button type="button" onClick={resetDemo}>重設展示</button>
+              <div className="save-controls">
+                <small>變更會保存在此瀏覽器</small>
+                <button type="button" onClick={resetDemo}>重設展示資料</button>
+              </div>
             </div>
           </header>
 
