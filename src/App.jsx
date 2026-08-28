@@ -142,6 +142,56 @@ const nextStatus = {
   done: "done",
 };
 
+const dispatchBaseUrl = "https://seanlu0503.github.io/factory-incident-dispatch-system/";
+
+function getIncidentContext(order) {
+  if (order.status === "abnormal") {
+    return {
+      title: "設備風險",
+      type: "設備故障",
+      severity: "停線",
+      tone: "red",
+      message: `${order.machine} 出現「${order.delayReason}」，目前工單進度 ${Math.round((order.done / order.qty) * 100)}%。`,
+      action: "建立維修派工",
+    };
+  }
+
+  if (order.status === "delayed") {
+    return {
+      title: "交期風險",
+      type: "換線延遲",
+      severity: "急件",
+      tone: "amber",
+      message: `${order.id} 因「${order.delayReason}」落後預定交期 ${order.due}。`,
+      action: "建立異常回報",
+    };
+  }
+
+  return {
+    title: "品質風險",
+    type: "品質異常",
+    severity: "急件",
+    tone: "amber",
+    message: `${order.id} 目前良率 ${order.yieldRate}%，低於設定標準 97.0%。`,
+    action: "建立品質異常單",
+  };
+}
+
+function buildDispatchUrl(order) {
+  const incident = getIncidentContext(order);
+  const params = new URLSearchParams({
+    source: "production-dashboard",
+    workOrder: order.id,
+    line: order.line,
+    machine: order.machine,
+    type: incident.type,
+    severity: incident.severity,
+    reporter: order.owner,
+    description: `由生產追蹤 Dashboard 發現：${incident.message}`,
+  });
+  return `${dispatchBaseUrl}?${params.toString()}`;
+}
+
 function ProgressBar({ value, tone = "blue" }) {
   return (
     <div className="progress" aria-label={`完成率 ${value}%`}>
@@ -205,29 +255,9 @@ export function App() {
     return { stage, count };
   });
 
-  const riskAlerts = [
-    delayedOrders > 0
-      ? {
-          title: "交期風險",
-          text: `${delayedOrders} 張工單延遲，優先確認換線與缺料原因。`,
-          tone: "amber",
-        }
-      : null,
-    abnormalOrders > 0
-      ? {
-          title: "設備風險",
-          text: `${abnormalOrders} 台機台異常，需確認維修派工與替代產能。`,
-          tone: "red",
-        }
-      : null,
-    lowYieldOrders > 0
-      ? {
-          title: "品質風險",
-          text: `${lowYieldOrders} 張工單良率低於 97%，建議品管回查首件與製程參數。`,
-          tone: "amber",
-        }
-      : null,
-  ].filter(Boolean);
+  const riskAlerts = orders
+    .filter((order) => order.status === "delayed" || order.status === "abnormal" || order.yieldRate < 97)
+    .map((order) => ({ order, ...getIncidentContext(order) }));
 
   const dailySummary = [
     `${shift}目前產出 ${totalQty.toLocaleString()} 件，達成率約 ${targetRate}%。`,
@@ -300,6 +330,7 @@ export function App() {
 
           <nav className="nav-list" aria-label="作品功能">
             <a href="#overview" className="active">總覽</a>
+            <a href="#alerts">異常提醒</a>
             <a href="#workflow">工單流程</a>
             <a href="#quality">品質良率</a>
             <a href="#ai">AI 協作紀錄</a>
@@ -400,7 +431,7 @@ export function App() {
               </ul>
             </article>
 
-            <article className="panel risk-panel">
+            <article className="panel risk-panel" id="alerts">
               <div className="panel-heading">
                 <div>
                   <p className="section-label">Risk Alerts</p>
@@ -411,8 +442,22 @@ export function App() {
               <div className="risk-list">
                 {riskAlerts.map((alert) => (
                   <div className={`risk-card ${alert.tone}`} key={alert.title}>
-                    <strong>{alert.title}</strong>
-                    <p>{alert.text}</p>
+                    <div className="risk-card-heading">
+                      <div>
+                        <strong>{alert.title}</strong>
+                        <span>{alert.order.id}｜{alert.order.machine}</span>
+                      </div>
+                      <StatusPill status={alert.order.status} />
+                    </div>
+                    <p>{alert.message}</p>
+                    <div className="risk-actions">
+                      <button type="button" onClick={() => setSelectedOrder(alert.order.id)}>
+                        查看工單
+                      </button>
+                      <a href={buildDispatchUrl(alert.order)} target="_blank" rel="noreferrer">
+                        {alert.action}
+                      </a>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -527,6 +572,15 @@ export function App() {
               <button type="button" className="primary-action" onClick={() => advanceOrder(selected.id)}>
                 推進此工單狀態
               </button>
+              {(selected.status === "delayed" || selected.status === "abnormal" || selected.yieldRate < 97) && (
+                <div className="dispatch-callout">
+                  <strong>此工單需要異常處理</strong>
+                  <p>已整理工單、產線、機台、嚴重度與異常說明，可帶入派工系統建立案件。</p>
+                  <a href={buildDispatchUrl(selected)} target="_blank" rel="noreferrer">
+                    前往派工系統
+                  </a>
+                </div>
+              )}
             </aside>
           </div>
 

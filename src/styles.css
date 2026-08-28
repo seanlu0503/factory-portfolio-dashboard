@@ -586,6 +586,22 @@ button {
   display: block;
 }
 
+.risk-card-heading,
+.risk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.risk-card-heading span {
+  display: block;
+  margin-top: 3px;
+  color: #6a7a88;
+  font-size: 12px;
+  font-weight: 800;
+}
+
 .risk-card strong {
   color: #24394c;
   font-size: 14px;
@@ -606,6 +622,62 @@ button {
 .risk-card.red {
   border-color: #f0bab4;
   background: #fff1ef;
+}
+
+.risk-actions {
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+
+.risk-actions button,
+.risk-actions a,
+.dispatch-callout a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  border: 1px solid #c9d8e2;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1c5d84;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 0 10px;
+  text-decoration: none;
+}
+
+.risk-actions a,
+.dispatch-callout a {
+  border-color: #1c5d84;
+  background: #1c5d84;
+  color: #ffffff;
+}
+
+.dispatch-callout {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  border: 1px solid #f0d69d;
+  border-left: 4px solid #c98724;
+  border-radius: 8px;
+  background: #fff8ea;
+  padding: 12px;
+}
+
+.dispatch-callout strong {
+  color: #7b510d;
+  font-size: 13px;
+}
+
+.dispatch-callout p {
+  margin: 0;
+  color: #6a5a3d;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.dispatch-callout a {
+  width: fit-content;
 }
 
 .bottom-grid {
@@ -780,5 +852,17 @@ button {
 
   .machine-list b {
     text-align: left;
+  }
+
+  .risk-card-heading,
+  .risk-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .risk-actions button,
+  .risk-actions a,
+  .dispatch-callout a {
+    width: 100%;
   }
 }
