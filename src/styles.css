@@ -659,6 +659,12 @@ button {
   text-decoration: none;
 }
 
+.dispatch-callout a.case-link {
+  border-color: #c98724;
+  background: #ffffff;
+  color: #8a5a10;
+}
+
 .risk-actions a,
 .dispatch-callout a {
   border-color: #1c5d84;

@@ -74,7 +74,7 @@ const initialOrders = [
     delayReason: "",
   },
   {
-    id: "MO-260709-006",
+    id: "MO-260711-026",
     product: "輸送帶支架 F02",
     line: "C 線",
     stage: "異常",
@@ -83,9 +83,10 @@ const initialOrders = [
     done: 418,
     yieldRate: 92.6,
     machine: "PRESS-04",
-    owner: "曾工程師",
+    owner: "許組長",
     due: "17:20",
-    delayReason: "設備警報",
+    delayReason: "油壓異常警報",
+    downtime: 76,
   },
 ];
 
@@ -150,10 +151,24 @@ function loadOrders() {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     const parsed = stored ? JSON.parse(stored) : null;
-    return Array.isArray(parsed) && parsed.length ? parsed : initialOrders;
+    return Array.isArray(parsed) && parsed.length ? normalizeOrders(parsed) : initialOrders;
   } catch {
     return initialOrders;
   }
+}
+
+function normalizeOrders(orders) {
+  return orders.map((order) =>
+    order.machine === "PRESS-04"
+      ? {
+          ...order,
+          id: "MO-260711-026",
+          owner: "許組長",
+          delayReason: "油壓異常警報",
+          downtime: order.downtime ?? 76,
+        }
+      : order,
+  );
 }
 
 const dispatchBaseUrl = "https://seanlu0503.github.io/factory-incident-dispatch-system/";
@@ -165,8 +180,9 @@ function getIncidentContext(order) {
       type: "設備故障",
       severity: "停線",
       tone: "red",
-      message: `${order.machine} 出現「${order.delayReason}」，目前工單進度 ${Math.round((order.done / order.qty) * 100)}%。`,
+      message: `${order.machine} 出現「${order.delayReason}」，已停機 ${order.downtime ?? 76} 分鐘，目前工單進度 ${Math.round((order.done / order.qty) * 100)}%。`,
       action: "建立維修派工",
+      linkedIncidentId: "INC-260711-003",
     };
   }
 
@@ -202,8 +218,13 @@ function buildDispatchUrl(order) {
     severity: incident.severity,
     reporter: order.owner,
     description: `由生產追蹤 Dashboard 發現：${incident.message}`,
+    incidentId: incident.linkedIncidentId ?? "",
   });
   return `${dispatchBaseUrl}?${params.toString()}`;
+}
+
+function buildCaseUrl(order) {
+  return `${buildDispatchUrl(order)}#effectiveness`;
 }
 
 function ProgressBar({ value, tone = "blue" }) {
@@ -597,10 +618,15 @@ export function App() {
               {(selected.status === "delayed" || selected.status === "abnormal" || selected.yieldRate < 97) && (
                 <div className="dispatch-callout">
                   <strong>此工單需要異常處理</strong>
-                  <p>已整理工單、產線、機台、嚴重度與異常說明，可帶入派工系統建立案件。</p>
+                  <p>此案例已串聯派工系統中的同一張異常單，可查看從維修、驗收到改善追蹤的完整處理結果。</p>
                   <a href={buildDispatchUrl(selected)} target="_blank" rel="noreferrer">
                     前往派工系統
                   </a>
+                  {selected.machine === "PRESS-04" && (
+                    <a className="case-link" href={buildCaseUrl(selected)} target="_blank" rel="noreferrer">
+                      查看完整處理案例
+                    </a>
+                  )}
                 </div>
               )}
             </aside>
