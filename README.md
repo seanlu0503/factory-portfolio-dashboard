@@ -2,6 +2,8 @@
 
 這是一個以工廠生產現場為情境設計的求職作品集專案，模擬現場主管或生管人員追蹤工單進度、產線狀態、機台稼動率、良率與異常原因的 Dashboard。
 
+系統情境、資料欄位與判斷規則請參考 [專案規格摘要](PROJECT-SPEC.md)。
+
 專案目標不是單純做一個漂亮畫面，而是把「製程管理資料如何被整理、篩選、判讀」轉成可操作的前端原型，展現我對智慧製造、生產管理與資料視覺化介面的理解。
 
 ## Demo 重點
@@ -80,7 +82,7 @@ npm run build
 - `.github/workflows/deploy-pages.yml` 會在推送到 `main` 分支後自動建置並部署
 - 建議 GitHub repository 名稱固定使用 `factory-portfolio-dashboard`
 
-部署完成後，1111 作品網址可填：
+部署完成後，可使用以下作品網址：
 
 ```text
 https://你的GitHub帳號.github.io/factory-portfolio-dashboard/
