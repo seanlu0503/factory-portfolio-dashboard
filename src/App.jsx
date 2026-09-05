@@ -157,6 +157,13 @@ function loadOrders() {
   }
 }
 
+function getRequestedOrderId() {
+  if (typeof window === "undefined") return initialOrders[0].id;
+
+  const orderId = new URLSearchParams(window.location.search).get("orderId");
+  return initialOrders.some((order) => order.id === orderId) ? orderId : initialOrders[0].id;
+}
+
 function normalizeOrders(orders) {
   return orders.map((order) =>
     order.machine === "PRESS-04"
@@ -262,7 +269,7 @@ export function App() {
   const [lineFilter, setLineFilter] = useState("全部產線");
   const [statusFilter, setStatusFilter] = useState("全部狀態");
   const [shift, setShift] = useState("早班");
-  const [selectedOrder, setSelectedOrder] = useState(initialOrders[0].id);
+  const [selectedOrder, setSelectedOrder] = useState(getRequestedOrderId);
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
@@ -333,7 +340,7 @@ export function App() {
     setLineFilter("全部產線");
     setStatusFilter("全部狀態");
     setShift("早班");
-    setSelectedOrder(initialOrders[0].id);
+    setSelectedOrder(getRequestedOrderId());
     window.localStorage.removeItem(STORAGE_KEY);
   }
 
