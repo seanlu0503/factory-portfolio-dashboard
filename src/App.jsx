@@ -234,6 +234,17 @@ function buildCaseUrl(order) {
   return `${buildDispatchUrl(order)}#effectiveness`;
 }
 
+function downloadCsv(fileName, headers, rows) {
+  const escapeCell = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const content = `\uFEFF${[headers, ...rows].map((row) => row.map(escapeCell).join(",")).join("\n")}`;
+  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8;" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function ProgressBar({ value, tone = "blue" }) {
   return (
     <div className="progress" aria-label={`完成率 ${value}%`}>
@@ -335,6 +346,29 @@ export function App() {
     );
   }
 
+  function exportOrders() {
+    downloadCsv(
+      "production-orders.csv",
+      ["工單編號", "產品", "產線", "製程站點", "狀態", "計畫數量", "完成數量", "完成率", "良率", "機台", "負責人", "交期", "異常原因", "停機分鐘"],
+      filteredOrders.map((order) => [
+        order.id,
+        order.product,
+        order.line,
+        order.stage,
+        statusMeta[order.status].label,
+        order.qty,
+        order.done,
+        `${Math.round((order.done / order.qty) * 100)}%`,
+        `${order.yieldRate}%`,
+        order.machine,
+        order.owner,
+        order.due,
+        order.delayReason,
+        order.downtime ?? 0,
+      ]),
+    );
+  }
+
   function resetDemo() {
     setOrders(initialOrders);
     setLineFilter("全部產線");
@@ -431,6 +465,7 @@ export function App() {
               </label>
               <div className="save-controls">
                 <small>變更會保存在此瀏覽器</small>
+                <button type="button" onClick={exportOrders}>匯出目前工單 CSV</button>
                 <button type="button" onClick={resetDemo}>重設展示資料</button>
               </div>
             </div>
