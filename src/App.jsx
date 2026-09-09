@@ -399,6 +399,19 @@ export function App() {
         </div>
       </section>
 
+      <section className="case-journey" aria-label="跨系統案例路徑">
+        <div className="case-summary">
+          <p className="section-label">Connected Case｜MO-260711-026</p>
+          <strong>PRESS-04 停機後，Dashboard 聚焦同一張急件工單的交期與現場影響。</strong>
+          <span>本頁負責第 2 步：將排程風險轉成主管可判讀的預警，並交接給派工處理。</span>
+        </div>
+        <ol>
+          <li><a href="https://seanlu0503.github.io/factory-production-scheduling-system/?case=press-04" target="_blank" rel="noreferrer"><span>01</span><b>排程風險</b></a></li>
+          <li className="current"><span>02</span><b>現場預警</b></li>
+          <li><a href="https://seanlu0503.github.io/factory-incident-dispatch-system/?source=production-dashboard&incidentId=INC-260711-003#review" target="_blank" rel="noreferrer"><span>03</span><b>派工改善</b></a></li>
+        </ol>
+      </section>
+
       <section className="dashboard-grid" aria-label="生產製程追蹤介面">
         <aside className="side-panel">
           <div className="brand-block">
